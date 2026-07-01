@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransactionType {
+  IN
+  OUT
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  phone        String         @unique
+  businessName String
+  businessType String
+  city         String         @default("Lahore, Pakistan")
+  tier         String         @default("Test Merchant")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  wallet       Wallet?
+  transactions Transaction[]
+  contacts     Contact[]      @relation("OwnerContacts")
+  contactFor   Contact[]      @relation("ContactUser")
+  notifications Notification[]
+  devices      Device[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Int      @default(0)
+  locked    Int      @default(0)
+  currency  String   @default("PKR")
+  qrId      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wallets")
+}
+
+model Transaction {
+  id                String            @id @default(cuid())
+  userId            String
+  counterpartyUserId String?
+  referenceId       String
+  type              TransactionType
+  status            TransactionStatus @default(COMPLETED)
+  title             String
+  amount            Int
+  category          String            @default("Transfer")
+  createdAt         DateTime          @default(now())
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([referenceId])
+  @@map("transactions")
+}
+
+model Contact {
+  id            String   @id @default(cuid())
+  ownerUserId   String
+  contactUserId String?
+  name          String
+  phone         String
+  label         String   @default("Family")
+  pendingAmount Int      @default(0)
+  dueLabel      String?
+  createdAt     DateTime @default(now())
+  owner         User     @relation("OwnerContacts", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  contactUser   User?    @relation("ContactUser", fields: [contactUserId], references: [id], onDelete: SetNull)
+
+  @@unique([ownerUserId, phone])
+  @@map("contacts")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Device {
+  id               String   @id @default(cuid())
+  userId           String
+  sessionTokenHash String   @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+  lastSeenAt       DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("devices")
+}

@@ -1,0 +1,6 @@
+.next
+out
+node_modules
+.npm-cache
+*.tsbuildinfo
+money-companion-netlify-drop.zip

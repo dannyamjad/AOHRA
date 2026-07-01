@@ -1,0 +1,11 @@
+.next
+node_modules
+.npm-cache
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+*.zip
+.vercel
+dist
+out
